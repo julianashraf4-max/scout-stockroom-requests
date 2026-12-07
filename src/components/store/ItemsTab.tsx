@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { MediaImage, ImagePicker } from "./MediaImage";
 import { isQuantityAvailable } from "@/lib/stock";
-import { isValidReservationDates, todayISO } from "@/lib/reservations";
+import { validBooking, localDateTime } from "@/lib/booking";
 
 type Item = { id: string; name: string; category: string; quantity: number; unit: string; notes: string | null; image_url: string | null };
 const empty = { name: "", category: "", quantity: 1, unit: "", notes: "", image_url: null as string | null };
@@ -26,7 +26,8 @@ export function ItemsTab({ staff }: { staff: boolean }) {
   const list = (items.data ?? []).filter((i) => i.name.includes(q) || i.category.includes(q));
 
   async function adjust(id: string, qty: number) {
-    const { error } = await supabase.from("items").update({ quantity: Math.max(0, qty), updated_at: new Date().toISOString() }).eq("id", id);
+    const cur = (items.data ?? []).find((i) => i.id === id)?.quantity ?? 0;
+    const { error } = await supabase.rpc("adjust_equipment", { _item: id, _delta: qty - cur });
     if (error) toast.error(error.message);
     qc.invalidateQueries({ queryKey: ["items"] });
   }
@@ -60,7 +61,7 @@ export function ItemsTab({ staff }: { staff: boolean }) {
                   </>
                 )}
                 <div className="flex-1" />
-                {i.quantity > 0 && <Button size="sm" variant="secondary" onClick={() => setReq(i)}>{t("reserve")}</Button>}
+                {<Button size="sm" variant="secondary" onClick={() => setReq(i)}>{t("reserve")}</Button>}
               </div>
             </div>
           </div>
@@ -118,19 +119,26 @@ function ItemDialog({ item, onClose }: { item: Partial<Item>; onClose: () => voi
 function RequestDialog({ item, onClose }: { item: Item; onClose: () => void }) {
   const { t, lang } = usePrefs();
   const qc = useQueryClient();
+  const min = localDateTime(new Date(Date.now() + 24 * 3600000 + 60000));
   const [qty, setQty] = useState(1);
   const [note, setNote] = useState("");
-  const [pickup, setPickup] = useState("");
+  const [pickup, setPickup] = useState(min);
   const [ret, setRet] = useState("");
+  const ok = !!ret && validBooking(pickup, ret);
+  const avail = useQuery({ queryKey: ["avail", item.id, pickup, ret], enabled: ok, queryFn: async () => {
+    const { data, error } = await supabase.rpc("booking_available", { _item: item.id, _start: new Date(pickup).toISOString(), _end: new Date(ret).toISOString() });
+    if (error) throw error; return data ?? 0;
+  } });
   async function send(e: React.FormEvent) {
     e.preventDefault();
-    if (!isQuantityAvailable(item.quantity, qty)) { toast.error(t("notEnoughStock")); return; }
-    if (!isValidReservationDates(pickup, ret, todayISO())) { toast.error(t("badDates")); return; }
+    if (!validBooking(pickup, ret)) { toast.error(t("advance24")); return; }
+    if (!isQuantityAvailable(avail.data ?? 0, qty)) { toast.error(t("bookingConflict")); return; }
     const { data: u } = await supabase.auth.getUser();
-    const { error } = await supabase.from("requests").insert({ item_id: item.id, quantity: qty, note: note || null, user_id: u.user!.id, pickup_date: pickup, return_date: ret });
-    if (error) { toast.error(error.message.includes("NOT_ENOUGH_STOCK") ? t("notEnoughStock") : error.message); return; }
+    const s = new Date(pickup), r = new Date(ret);
+    const { error } = await supabase.from("requests").insert({ item_id: item.id, quantity: qty, note: note || null, user_id: u.user!.id, pickup_at: s.toISOString(), due_at: r.toISOString(), pickup_date: pickup.slice(0, 10), return_date: ret.slice(0, 10) });
+    if (error) { toast.error(error.message.includes("NOT_ENOUGH_STOCK") ? t("bookingConflict") : error.message.includes("ADVANCE") || error.message.includes("DATES") ? t("advance24") : error.message); return; }
     toast.success(t("requestSent"));
-    qc.invalidateQueries({ queryKey: ["requests"] });
+    qc.invalidateQueries({ queryKey: ["requests"] }); qc.invalidateQueries({ queryKey: ["booking-schedule"] });
     onClose();
   }
   return (
@@ -138,13 +146,15 @@ function RequestDialog({ item, onClose }: { item: Item; onClose: () => void }) {
       <DialogContent dir={lang === "ar" ? "rtl" : "ltr"}>
         <DialogHeader><DialogTitle>{t("reserve")}: {item.name}</DialogTitle></DialogHeader>
         <form onSubmit={send} className="space-y-3">
-          <div className="space-y-1"><Label>{t("quantity")} ({item.quantity} {t("available")})</Label><Input type="number" min={1} max={item.quantity} value={qty} onChange={(e) => setQty(Number(e.target.value))} /></div>
           <div className="grid grid-cols-2 gap-2">
-            <div className="space-y-1"><Label>{t("pickupDate")}</Label><Input type="date" required min={todayISO()} value={pickup} onChange={(e) => setPickup(e.target.value)} /></div>
-            <div className="space-y-1"><Label>{t("returnDate")}</Label><Input type="date" required min={pickup || todayISO()} value={ret} onChange={(e) => setRet(e.target.value)} /></div>
+            <div className="space-y-1"><Label htmlFor="pickup">{t("pickupDate")}</Label><Input id="pickup" type="datetime-local" required min={min} value={pickup} onChange={(e) => setPickup(e.target.value)} /></div>
+            <div className="space-y-1"><Label htmlFor="return">{t("returnDate")}</Label><Input id="return" type="datetime-local" required min={pickup} value={ret} onChange={(e) => setRet(e.target.value)} /></div>
           </div>
+          <p className="text-xs text-muted-foreground">{t("advance24")}</p>
+          <div className="space-y-1"><Label htmlFor="qty">{t("quantity")} ({ok ? `${avail.data ?? "…"} ${t("availableForDates")}` : t("availableForDates")})</Label><Input id="qty" type="number" min={1} value={qty} onChange={(e) => setQty(Number(e.target.value))} /></div>
+          {ok && avail.data !== undefined && qty > avail.data && <p className="text-sm text-destructive">{t("bookingConflict")}</p>}
           <div className="space-y-1"><Label>{t("reason")}</Label><Input value={note} onChange={(e) => setNote(e.target.value)} /></div>
-          <Button type="submit" className="w-full">{t("sendReservation")}</Button>
+          <Button type="submit" className="w-full" disabled={!ok || avail.data === undefined || qty < 1 || qty > avail.data}>{t("sendReservation")}</Button>
         </form>
       </DialogContent>
     </Dialog>
