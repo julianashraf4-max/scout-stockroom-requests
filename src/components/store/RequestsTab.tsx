@@ -35,7 +35,7 @@ export function RequestsTab({ staff, meId }: { staff: boolean; meId: string }) {
   async function run(id: string, action: ReqAction | "note", n?: string) {
     const { error } = action === "approve" || action === "reject"
       ? await supabase.rpc("decide_request", { _request_id: id, _approve: action === "approve" })
-      : await supabase.rpc("advance_request", { _request_id: id, _action: action, _note: n || undefined });
+      : await supabase.rpc("advance_request", { _request_id: id, _action: action, ...(n ? { _note: n } : {}) });
     if (error) { toast.error(errText(error.message, t)); return; }
     if ((action === "approve" || action === "reject") && n) await supabase.rpc("advance_request", { _request_id: id, _action: "note", _note: n });
     toast.success(t("saved")); setAct(null); setNote(""); refresh();
@@ -70,7 +70,7 @@ export function RequestsTab({ staff, meId }: { staff: boolean; meId: string }) {
       })}
       <Dialog open={!!act} onOpenChange={(o) => !o && setAct(null)}>
         <DialogContent dir={lang === "ar" ? "rtl" : "ltr"}>
-          <DialogHeader><DialogTitle>{act && t(act.action)}</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>{act && t(act.action === "note" ? "addNote" : act.action)}</DialogTitle></DialogHeader>
           {act && <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); run(act.id, act.action, note); }}>
             <div className="space-y-1"><Label htmlFor="action-note">{t("notes")}</Label><Input id="action-note" required={act.action === "note"} value={note} onChange={(e) => setNote(e.target.value)} /></div>
             <Button type="submit" className="w-full">{t("save")}</Button>

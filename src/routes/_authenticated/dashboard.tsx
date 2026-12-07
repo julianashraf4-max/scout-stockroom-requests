@@ -76,7 +76,7 @@ function Dashboard() {
             {staff && <TabsTrigger value="settings">{t("tabSettings")}</TabsTrigger>}
           </TabsList>
           <TabsContent value="items"><ItemsTab staff={staff} /></TabsContent>
-          <TabsContent value="requests"><RequestsTab staff={staff} /></TabsContent>
+          <TabsContent value="requests"><RequestsTab staff={staff} meId={me.data.id} /></TabsContent>
           <TabsContent value="leaders"><LeadersTab staff={staff} /></TabsContent>
           <TabsContent value="shop"><ShopTab staff={staff} /></TabsContent>
           {role === "admin" && <TabsContent value="users"><UsersTab meId={me.data.id} /></TabsContent>}
