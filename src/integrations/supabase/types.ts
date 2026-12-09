@@ -21,6 +21,7 @@ export type Database = {
           id: string
           note: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string
@@ -41,6 +42,7 @@ export type Database = {
           quantity: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           product_id: string
           quantity: number
@@ -71,6 +73,7 @@ export type Database = {
           notes: string | null
           start_time: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           duty_date: string
@@ -108,6 +111,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           used_count: number
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -147,6 +151,7 @@ export type Database = {
           unit: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           category?: string
           created_at?: string
@@ -183,6 +188,7 @@ export type Database = {
           phone: string | null
           title: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -213,6 +219,7 @@ export type Database = {
           price: number
           stock: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -240,6 +247,7 @@ export type Database = {
           full_name: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email?: string | null
@@ -263,6 +271,7 @@ export type Database = {
           quantity: number
           unit_price: number
         }
+        ComputedFields: never
         Insert: {
           id?: string
           order_id: string
@@ -307,6 +316,7 @@ export type Database = {
           total: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           decided_at?: string | null
@@ -351,6 +361,7 @@ export type Database = {
           status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           borrower_name?: string | null
           created_at?: string
@@ -412,6 +423,7 @@ export type Database = {
           note: string | null
           request_id: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_id?: string
@@ -447,6 +459,7 @@ export type Database = {
           status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -479,6 +492,7 @@ export type Database = {
           logo_url: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           id?: number
           logo_url?: string | null
@@ -497,6 +511,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -545,7 +560,7 @@ export type Database = {
         Returns: undefined
       }
       get_public_counts: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           items_count: number
           products_count: number
@@ -571,7 +586,7 @@ export type Database = {
       }
       product_available: { Args: { _product: string }; Returns: number }
       shared_booking_schedule: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           due_at: string
           id: string
@@ -583,7 +598,7 @@ export type Database = {
         }[]
       }
       shop_availability: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           available: number
           product_id: string

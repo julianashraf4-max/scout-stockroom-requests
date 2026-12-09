@@ -64,6 +64,13 @@
       "when": 1795852986285,
       "tag": "0008_store_friday_and_booking_trigger_guards",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796857893813,
+      "tag": "0009_fix_checkout_cart_ambiguity",
+      "breakpoints": true
     }
   ]
 }

@@ -12,6 +12,7 @@ import { ItemsTab } from "@/components/store/ItemsTab";
 import { RequestsTab } from "@/components/store/RequestsTab";
 import { UsersTab } from "@/components/store/UsersTab";
 import { LeadersTab } from "@/components/store/LeadersTab";
+import { OverviewTab } from "@/components/store/OverviewTab";
 import { ShopTab } from "@/components/store/ShopTab";
 import { SettingsTab } from "@/components/store/SettingsTab";
 import { roleKey, topRole } from "@/components/store/roles";
@@ -66,8 +67,9 @@ function Dashboard() {
         </div>
       </header>
       <main className="mx-auto max-w-5xl px-4 py-6">
-        <Tabs defaultValue="items" dir={lang === "ar" ? "rtl" : "ltr"}>
+        <Tabs defaultValue="overview" dir={lang === "ar" ? "rtl" : "ltr"}>
           <TabsList className="flex h-auto flex-wrap">
+            <TabsTrigger value="overview">{t("overview")}</TabsTrigger>
             <TabsTrigger value="items">{t("tabStore")}</TabsTrigger>
             <TabsTrigger value="requests">{staff ? t("tabRequests") : t("tabMyRequests")}</TabsTrigger>
             <TabsTrigger value="leaders">{t("tabLeaders")}</TabsTrigger>
@@ -75,6 +77,7 @@ function Dashboard() {
             {role === "admin" && <TabsTrigger value="users">{t("tabUsers")}</TabsTrigger>}
             {staff && <TabsTrigger value="settings">{t("tabSettings")}</TabsTrigger>}
           </TabsList>
+          <TabsContent value="overview"><OverviewTab staff={staff} /></TabsContent>
           <TabsContent value="items"><ItemsTab staff={staff} /></TabsContent>
           <TabsContent value="requests"><RequestsTab staff={staff} meId={me.data.id} /></TabsContent>
           <TabsContent value="leaders"><LeadersTab staff={staff} /></TabsContent>
