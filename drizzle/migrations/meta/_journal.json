@@ -71,6 +71,13 @@
       "when": 1796857893813,
       "tag": "0009_fix_checkout_cart_ambiguity",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797430092912,
+      "tag": "0010_tighten_selected_access_controls",
+      "breakpoints": true
     }
   ]
 }

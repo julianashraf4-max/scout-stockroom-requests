@@ -18,10 +18,10 @@ export function UsersTab({ meId }: { meId: string }) {
     queryKey: ["users"],
     queryFn: async () => {
       const [{ data: p }, { data: r }] = await Promise.all([
-        supabase.from("profiles").select("*").order("created_at"),
+        supabase.rpc("admin_user_directory"),
         supabase.from("user_roles").select("user_id, role"),
       ]);
-      return (p ?? []).map((u) => ({ ...u, role: topRole((r ?? []).filter((x) => x.user_id === u.id).map((x) => x.role)) }));
+      return (p ?? []).map((u) => ({ id: u.user_id, full_name: u.full_name, email: u.email, role: topRole((r ?? []).filter((x) => x.user_id === u.user_id).map((x) => x.role)) }));
     },
   });
   const invites = useQuery({

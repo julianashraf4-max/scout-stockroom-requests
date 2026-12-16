@@ -14,7 +14,16 @@ import { MediaImage, ImagePicker } from "./MediaImage";
 export function LeadersTab({ staff }: { staff: boolean }) {
   const { t, lang } = usePrefs();
   const qc = useQueryClient();
-  const leaders = useQuery({ queryKey: ["leaders"], queryFn: async () => (await supabase.from("leaders").select("*").order("name")).data ?? [] });
+  const leaders = useQuery({ queryKey: ["leaders"], queryFn: async () => {
+    const { data, error } = await supabase.from("leaders").select("id, name, title, image_url, is_current, created_at").order("name");
+    if (error) throw error;
+    return data ?? [];
+  } });
+  const contacts = useQuery({ queryKey: ["leader-contacts"], enabled: staff, queryFn: async () => {
+    const { data, error } = await supabase.from("leader_contacts").select("leader_id, phone");
+    if (error) throw error;
+    return new Map((data ?? []).map((contact) => [contact.leader_id, contact.phone]));
+  } });
   const shifts = useQuery({ queryKey: ["shifts"], queryFn: async () => (await supabase.from("duty_shifts").select("*, leaders(name)").order("duty_date").order("start_time")).data ?? [] });
   const [lf, setLf] = useState<{ name: string; phone: string; title: string; image_url: string | null } | null>(null);
   const [sf, setSf] = useState<{ leader_id: string; duty_date: string; start_time: string; end_time: string; notes: string } | null>(null);
@@ -38,7 +47,12 @@ export function LeadersTab({ staff }: { staff: boolean }) {
   }
   async function saveLeader(e: React.FormEvent) {
     e.preventDefault(); if (!lf) return;
-    const { error } = await supabase.from("leaders").insert({ ...lf, phone: lf.phone || null, title: lf.title || null });
+    const { error } = await supabase.rpc("create_leader", {
+      _name: lf.name,
+      ...(lf.phone ? { _phone: lf.phone } : {}),
+      ...(lf.title ? { _title: lf.title } : {}),
+      ...(lf.image_url ? { _image_url: lf.image_url } : {}),
+    });
     if (error) { toast.error(error.message); return; }
     toast.success(t("added")); setLf(null); refresh();
   }
@@ -55,12 +69,15 @@ export function LeadersTab({ staff }: { staff: boolean }) {
         <h2 className="mb-3 font-display text-xl font-bold">{t("currentLeaders")}</h2>
         {current.length === 0 ? <p className="text-muted-foreground">{t("noCurrent")}</p> : (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {current.map((l) => (
-              <div key={l.id} className="flex items-center gap-3 rounded-xl border-2 border-primary bg-card p-4 shadow-soft">
-                <MediaImage path={l.image_url} alt={l.name} className="h-14 w-14 rounded-full" />
-                <div><p className="font-bold">{l.name}</p><p className="text-xs text-muted-foreground">{l.title}</p>{l.phone && <a dir="ltr" className="text-sm text-primary" href={`tel:${l.phone}`}>{l.phone}</a>}</div>
-              </div>
-            ))}
+            {current.map((l) => {
+              const phone = contacts.data?.get(l.id);
+              return (
+                <div key={l.id} className="flex items-center gap-3 rounded-xl border-2 border-primary bg-card p-4 shadow-soft">
+                  <MediaImage path={l.image_url} alt={l.name} className="h-14 w-14 rounded-full" />
+                  <div><p className="font-bold">{l.name}</p><p className="text-xs text-muted-foreground">{l.title}</p>{phone && <a dir="ltr" className="text-sm text-primary" href={`tel:${phone}`}>{phone}</a>}</div>
+                </div>
+              );
+            })}
           </div>
         )}
       </section>

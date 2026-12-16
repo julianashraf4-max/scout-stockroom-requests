@@ -14,3 +14,4 @@
 - [x] Signed-in overview with inventory, orders, reservation totals and staff notes
 - [ ] Verify real-user workflows and cross-device refresh
 - [ ] Block Store ordering and collection on Fridays; Warehouse unrestricted
+- [x] Repair only the selected security findings while preserving authorized app access

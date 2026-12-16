@@ -33,3 +33,5 @@ use the editor.
 - Request approval goes through the `decide_request` SQL function so stock decrement and status change are atomic and staff-only.
 - Invitation-code consumption and invited-role assignment are enforced inside the `handle_new_user` trigger, not only in the signup UI. Why: every signup path must require a valid unused code, consume it atomically, and grant only its assigned role.
 - The app is installable via manifest-only home-screen support (`public/manifest.webmanifest`), with no service worker. Why: avoid stale caches in previews; add offline only if requested.
+- Keep sensitive profile emails and leader phone numbers behind narrow column grants and staff-checked database functions. Why: row-level access alone cannot protect one sensitive field within an otherwise visible row.
+- Enforce reservation and purchase self-approval checks in database functions, not only in the interface. Why: clients can call database functions directly.

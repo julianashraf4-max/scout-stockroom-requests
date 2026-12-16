@@ -178,6 +178,30 @@ export type Database = {
         }
         Relationships: []
       }
+      leader_contacts: {
+        Row: {
+          leader_id: string
+          phone: string
+        }
+        ComputedFields: never
+        Insert: {
+          leader_id: string
+          phone: string
+        }
+        Update: {
+          leader_id?: string
+          phone?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "leader_contacts_leader_id_fkey"
+            columns: ["leader_id"]
+            isOneToOne: true
+            referencedRelation: "leaders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       leaders: {
         Row: {
           created_at: string
@@ -533,6 +557,15 @@ export type Database = {
         Args: { _delta: number; _item: string }
         Returns: undefined
       }
+      admin_user_directory: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          created_at: string
+          email: string
+          full_name: string
+          user_id: string
+        }[]
+      }
       advance_request: {
         Args: { _action: string; _note?: string; _request_id: string }
         Returns: undefined
@@ -543,6 +576,15 @@ export type Database = {
       }
       checkout_cart: { Args: { _note?: string }; Returns: string }
       create_invite_code: { Args: { _max_uses?: number }; Returns: string }
+      create_leader: {
+        Args: {
+          _image_url?: string
+          _name: string
+          _phone?: string
+          _title?: string
+        }
+        Returns: string
+      }
       create_role_invite_code: {
         Args: { _role: Database["public"]["Enums"]["app_role"] }
         Returns: string
@@ -565,6 +607,10 @@ export type Database = {
           items_count: number
           products_count: number
         }[]
+      }
+      get_staff_user_count: {
+        Args: Record<PropertyKey, never>
+        Returns: number
       }
       has_role: {
         Args: {

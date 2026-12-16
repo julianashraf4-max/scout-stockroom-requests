@@ -22,11 +22,12 @@ export function OverviewTab({ staff }: { staff: boolean }) {
         supabase.from("products").select("stock, image_url"),
         supabase.from("requests").select("status, due_at"),
         supabase.from("purchase_orders").select("status"),
-        staff ? supabase.from("profiles").select("id", { count: "exact", head: true }) : Promise.resolve({ count: null }),
+        supabase.rpc("get_staff_user_count"),
         supabase.from("duty_shifts").select("id", { count: "exact", head: true }),
         staff ? supabase.from("administrative_notes").select("*").order("created_at", { ascending: false }).limit(10) : Promise.resolve({ data: [] }),
       ]);
-      return { items: items.data ?? [], products: products.data ?? [], reqs: reqs.data ?? [], orders: orders.data ?? [], users: users.count, shifts: shifts.count ?? 0, notes: notes.data ?? [] };
+      if (users.error) throw users.error;
+      return { items: items.data ?? [], products: products.data ?? [], reqs: reqs.data ?? [], orders: orders.data ?? [], users: users.data ?? 0, shifts: shifts.count ?? 0, notes: notes.data ?? [] };
     },
   });
   if (!q.data) return <p className="py-6 text-center text-muted-foreground">{t("loading")}</p>;

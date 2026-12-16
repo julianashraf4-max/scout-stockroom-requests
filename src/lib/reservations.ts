@@ -12,7 +12,10 @@ export function isValidReservationDates(pickup: string, ret: string, today: stri
 
 /** Which buttons a person sees for a reservation. */
 export function actionsFor(status: string, staff: boolean, isOwner: boolean): ReqAction[] {
-  if (status === "pending") return staff ? ["approve", "reject", "cancel"] : isOwner ? ["cancel"] : [];
+  if (status === "pending") {
+    if (staff && !isOwner) return ["approve", "reject", "cancel"];
+    return staff || isOwner ? ["cancel"] : [];
+  }
   if (!staff) return [];
   if (status === "approved") return ["pickup", "cancel"];
   if (status === "picked_up") return ["return"];

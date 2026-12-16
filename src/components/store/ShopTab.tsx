@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { MediaImage, ImagePicker } from "./MediaImage";
 import { purchasesQuery } from "@/lib/store-queries";
-import { cartTotal, storeClosed } from "@/lib/booking";
+import { canCompletePurchase, cartTotal, storeClosed } from "@/lib/booking";
 import { ShoppingCart, Minus } from "lucide-react";
 
 type P = { id?: string; name: string; description: string | null; price: number; stock: number; image_url: string | null };
@@ -20,6 +20,11 @@ export function ShopTab({ staff }: { staff: boolean }) {
   const { t, lang } = usePrefs();
   const qc = useQueryClient();
   const products = useQuery({ queryKey: ["products"], queryFn: async () => (await supabase.from("products").select("*").order("name")).data ?? [] });
+  const actor = useQuery({ queryKey: ["shop-actor"], queryFn: async () => {
+    const { data, error } = await supabase.auth.getUser();
+    if (error) throw error;
+    return data.user?.id ?? null;
+  } });
   const avail = useQuery({ queryKey: ["shop-availability"], queryFn: async () => { const { data, error } = await supabase.rpc("shop_availability"); if (error) throw error; return new Map((data ?? []).map((r) => [r.product_id, r.available])); } });
   const cart = useQuery({ queryKey: ["cart"], queryFn: async () => { const { data, error } = await supabase.from("cart_items").select("*, products(name, price)"); if (error) throw error; return data ?? []; } });
   const orders = useQuery(purchasesQuery);
@@ -123,7 +128,7 @@ export function ShopTab({ staff }: { staff: boolean }) {
                 <Badge variant={o.status === "cancelled" ? "destructive" : o.status === "completed" ? "default" : "outline"}>{st[o.status] ?? o.status}</Badge>
                 {o.status === "pending" && (
                   <div className="flex gap-1">
-                    {staff && <Button size="sm" className="gap-1" disabled={closed} onClick={() => decide(o.id, true)}><Check className="h-4 w-4" />{t("complete")}</Button>}
+                    {staff && <Button size="sm" className="gap-1" disabled={closed || !actor.isSuccess || !canCompletePurchase(o.user_id, actor.data)} onClick={() => decide(o.id, true)}><Check className="h-4 w-4" />{t("complete")}</Button>}
                     <Button size="sm" variant="outline" className="gap-1" onClick={() => decide(o.id, false)}><X className="h-4 w-4" />{t("cancel")}</Button>
                   </div>
                 )}

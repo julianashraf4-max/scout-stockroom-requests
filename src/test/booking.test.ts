@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validBooking, storeClosed, bookingOverdue, cartTotal } from '@/lib/booking';
+import { canCompletePurchase, validBooking, storeClosed, bookingOverdue, cartTotal } from '@/lib/booking';
 import { actionsFor } from '@/lib/reservations';
 describe('booking and store rules', () => {
   const now = new Date('2026-11-28T08:00:00Z');
@@ -26,11 +26,18 @@ describe('booking and store rules', () => {
       expect(actionsFor('approved',true,false)).toEqual(['pickup','cancel']);
     }
   });
+  it('does not let staff approve their own pending reservation', () => {
+    expect(actionsFor('pending', true, true)).toEqual(['cancel']);
+  });
   it('marks outstanding equipment overdue but not returned equipment', () => {
     expect(bookingOverdue('picked_up','2026-11-28T07:59:59Z',now)).toBe(true);
     expect(bookingOverdue('returned','2026-11-28T07:59:59Z',now)).toBe(false);
   });
   it('totals a multiple-product cart', () => {
     expect(cartTotal([{quantity:2,price:35},{quantity:3,price:10}])).toBe(100);
+  });
+  it('prevents staff from completing their own shop purchase', () => {
+    expect(canCompletePurchase('keeper-1', 'keeper-1')).toBe(false);
+    expect(canCompletePurchase('member-1', 'keeper-1')).toBe(true);
   });
 });

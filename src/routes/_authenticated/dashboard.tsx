@@ -38,7 +38,7 @@ function useMe() {
       const { data: u } = await supabase.auth.getUser();
       const id = u.user!.id;
       const [{ data: p }, { data: r }] = await Promise.all([
-        supabase.from("profiles").select("*").eq("id", id).maybeSingle(),
+        supabase.from("profiles").select("id, full_name").eq("id", id).maybeSingle(),
         supabase.from("user_roles").select("role").eq("user_id", id),
       ]);
       return { id, name: p?.full_name || u.user!.email || "", role: topRole((r ?? []).map((x) => x.role)) };

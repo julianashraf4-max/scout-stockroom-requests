@@ -16,3 +16,6 @@ export function bookingOverdue(status: string, due: string | null, now = new Dat
 export function cartTotal(lines: { quantity: number; price: number }[]): number {
   return lines.reduce((sum, line) => sum + line.quantity * line.price, 0);
 }
+export function canCompletePurchase(orderOwnerId: string, actorId: string | null | undefined): boolean {
+  return actorId !== null && actorId !== undefined && orderOwnerId !== actorId;
+}
