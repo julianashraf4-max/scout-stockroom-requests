@@ -8,8 +8,6 @@ import { bookingOverdue } from "@/lib/booking";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-const statuses = ["pending", "approved", "rejected", "picked_up", "returned", "cancelled"] as const;
-
 export function OverviewTab({ staff }: { staff: boolean }) {
   const { t, lang } = usePrefs();
   const qc = useQueryClient();
@@ -17,32 +15,27 @@ export function OverviewTab({ staff }: { staff: boolean }) {
   const q = useQuery({
     queryKey: ["overview"],
     queryFn: async () => {
-      const [items, products, reqs, orders, users, shifts, notes] = await Promise.all([
+      const [items, products, reqs, orders, notes] = await Promise.all([
         supabase.from("items").select("quantity, image_url"),
-        supabase.from("products").select("stock, image_url"),
+        supabase.from("products").select("id"),
         supabase.from("requests").select("status, due_at"),
         supabase.from("purchase_orders").select("status"),
-        supabase.rpc("get_staff_user_count"),
-        supabase.from("duty_shifts").select("id", { count: "exact", head: true }),
-        staff ? supabase.from("administrative_notes").select("*").order("created_at", { ascending: false }).limit(10) : Promise.resolve({ data: [] }),
+        staff ? supabase.from("administrative_notes").select("*").order("created_at", { ascending: false }).limit(5) : Promise.resolve({ data: [] }),
       ]);
-      if (users.error) throw users.error;
-      return { items: items.data ?? [], products: products.data ?? [], reqs: reqs.data ?? [], orders: orders.data ?? [], users: users.data ?? 0, shifts: shifts.count ?? 0, notes: notes.data ?? [] };
+      return { items: items.data ?? [], products: products.data ?? [], reqs: reqs.data ?? [], orders: orders.data ?? [], notes: notes.data ?? [] };
     },
   });
   if (!q.data) return <p className="py-6 text-center text-muted-foreground">{t("loading")}</p>;
   const d = q.data;
-  const imgs = d.items.filter((i) => i.image_url).length + d.products.filter((p) => p.image_url).length;
-  const cards: [Key, number | string][] = [
-    ["homeStoreCount", d.items.length],
+  const cards: [Key, number][] = [
     ["inventoryTotal", d.items.reduce((s, i) => s + i.quantity, 0)],
     ["homeShopCount", d.products.length],
-    ["stock", d.products.reduce((s, p) => s + p.stock, 0)],
+    ["pending", d.reqs.filter((r) => r.status === "pending").length],
     ["newOrders", d.orders.filter((o) => o.status === "pending").length],
+  ];
+  const operationalStats: [Key, number][] = [
     ["outstanding", d.reqs.filter((r) => r.status === "picked_up").length],
     ["overdue", d.reqs.filter((r) => bookingOverdue(r.status, r.due_at)).length],
-    ["shiftsCount", d.shifts],
-    ...(staff ? ([["usersCount", d.users ?? 0], ["imageCount", imgs]] as [Key, number][]) : []),
   ];
   async function addNote(e: React.FormEvent) {
     e.preventDefault(); if (!note.trim()) return;
@@ -51,29 +44,26 @@ export function OverviewTab({ staff }: { staff: boolean }) {
     setNote(""); toast.success(t("saved")); qc.invalidateQueries({ queryKey: ["overview"] });
   }
   return (
-    <div className="mt-4 space-y-6">
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+    <div className="mt-4 space-y-5">
+      <div className="grid grid-cols-2 gap-3">
         {cards.map(([k, v]) => (
-          <div key={k} className="rounded-2xl border bg-card p-4 text-center shadow-soft">
-            <p className="font-display text-3xl font-bold text-primary">{v}</p>
+          <div key={k} className="rounded-xl border bg-card p-4 shadow-soft">
+            <p className="font-display text-2xl font-bold text-primary">{v}</p>
             <p className="mt-1 text-sm text-muted-foreground">{t(k)}</p>
           </div>
         ))}
       </div>
-      <section>
-        <h2 className="mb-3 font-display text-xl font-bold">{t("reservationStatus")}</h2>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-6">
-          {statuses.map((s) => (
-            <div key={s} className="rounded-xl border bg-card p-3 text-center">
-              <p className="font-display text-2xl font-bold">{d.reqs.filter((r) => r.status === s).length}</p>
-              <p className="text-xs text-muted-foreground">{t(s)}</p>
-            </div>
-          ))}
-        </div>
-      </section>
+      <div className="grid grid-cols-2 gap-2">
+        {operationalStats.map(([k, v]) => (
+          <div key={k} className="flex items-center justify-between gap-2 rounded-lg bg-muted/60 px-3 py-2 text-sm">
+            <span className="text-muted-foreground">{t(k)}</span>
+            <span className="font-bold">{v}</span>
+          </div>
+        ))}
+      </div>
       {staff && (
         <section>
-          <h2 className="mb-3 font-display text-xl font-bold">{t("administrativeNotes")}</h2>
+          <h2 className="mb-3 font-display text-lg font-bold">{t("administrativeNotes")}</h2>
           <form onSubmit={addNote} className="mb-3 flex gap-2">
             <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder={t("addNote")} />
             <Button type="submit">{t("addNote")}</Button>

@@ -12,6 +12,8 @@
 - [ ] 24-hour warehouse bookings, atomic overlap/stock checks and pickup/return inventory
 - [ ] Reservation lifecycle, shared calendars, overdue and outside-website issue notes
 - [x] Signed-in overview with inventory, orders, reservation totals and staff notes
+- [x] Simplify the signed-in overview to four key metrics and compact overdue/outstanding counts
+- [ ] Use the Leaders schedule for Warehouse pickup/return and Store collection appointments (awaiting appointment assignment choice)
 - [ ] Verify real-user workflows and cross-device refresh
 - [ ] Block Store ordering and collection on Fridays; Warehouse unrestricted
 - [x] Repair only the selected security findings while preserving authorized app access
