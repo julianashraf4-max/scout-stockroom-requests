@@ -13,7 +13,7 @@
 - [ ] Reservation lifecycle, shared calendars, overdue and outside-website issue notes
 - [x] Signed-in overview with inventory, orders, reservation totals and staff notes
 - [x] Simplify the signed-in overview to four key metrics and compact overdue/outstanding counts
-- [ ] Use the Leaders schedule for Warehouse pickup/return and Store collection appointments (awaiting appointment assignment choice)
+- [ ] Let admins and storekeepers assign Warehouse pickup/return and Store collection appointments using the Leaders schedule
 - [ ] Verify real-user workflows and cross-device refresh
 - [ ] Block Store ordering and collection on Fridays; Warehouse unrestricted
 - [x] Repair only the selected security findings while preserving authorized app access

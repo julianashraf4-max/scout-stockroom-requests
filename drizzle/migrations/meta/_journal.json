@@ -78,6 +78,13 @@
       "when": 1797430092912,
       "tag": "0010_tighten_selected_access_controls",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797522205458,
+      "tag": "0011_staff_assigned_appointments",
+      "breakpoints": true
     }
   ]
 }

@@ -331,6 +331,8 @@ export type Database = {
       }
       purchase_orders: {
         Row: {
+          collection_at: string | null
+          collection_shift_id: string | null
           created_at: string
           decided_at: string | null
           decided_by: string | null
@@ -342,6 +344,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          collection_at?: string | null
+          collection_shift_id?: string | null
           created_at?: string
           decided_at?: string | null
           decided_by?: string | null
@@ -352,6 +356,8 @@ export type Database = {
           user_id?: string
         }
         Update: {
+          collection_at?: string | null
+          collection_shift_id?: string | null
           created_at?: string
           decided_at?: string | null
           decided_by?: string | null
@@ -361,7 +367,15 @@ export type Database = {
           total?: number
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "purchase_orders_collection_shift_id_fkey"
+            columns: ["collection_shift_id"]
+            isOneToOne: false
+            referencedRelation: "duty_shifts"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       requests: {
         Row: {
@@ -377,9 +391,11 @@ export type Database = {
           pickup_at: string | null
           pickup_date: string | null
           pickup_note: string | null
+          pickup_shift_id: string | null
           quantity: number
           return_date: string | null
           return_note: string | null
+          return_shift_id: string | null
           returned_at: string | null
           source: string
           status: string
@@ -399,9 +415,11 @@ export type Database = {
           pickup_at?: string | null
           pickup_date?: string | null
           pickup_note?: string | null
+          pickup_shift_id?: string | null
           quantity: number
           return_date?: string | null
           return_note?: string | null
+          return_shift_id?: string | null
           returned_at?: string | null
           source?: string
           status?: string
@@ -420,9 +438,11 @@ export type Database = {
           pickup_at?: string | null
           pickup_date?: string | null
           pickup_note?: string | null
+          pickup_shift_id?: string | null
           quantity?: number
           return_date?: string | null
           return_note?: string | null
+          return_shift_id?: string | null
           returned_at?: string | null
           source?: string
           status?: string
@@ -434,6 +454,20 @@ export type Database = {
             columns: ["item_id"]
             isOneToOne: false
             referencedRelation: "items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "requests_pickup_shift_id_fkey"
+            columns: ["pickup_shift_id"]
+            isOneToOne: false
+            referencedRelation: "duty_shifts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "requests_return_shift_id_fkey"
+            columns: ["return_shift_id"]
+            isOneToOne: false
+            referencedRelation: "duty_shifts"
             referencedColumns: ["id"]
           },
         ]
@@ -631,6 +665,18 @@ export type Database = {
         Returns: string
       }
       product_available: { Args: { _product: string }; Returns: number }
+      schedule_purchase_collection: {
+        Args: { _order: string; _shift: string }
+        Returns: undefined
+      }
+      schedule_request: {
+        Args: {
+          _pickup_shift: string
+          _request_id: string
+          _return_shift: string
+        }
+        Returns: undefined
+      }
       shared_booking_schedule: {
         Args: Record<PropertyKey, never>
         Returns: {
